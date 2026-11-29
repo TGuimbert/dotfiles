@@ -195,9 +195,7 @@
             default-column-width.fixed = 1080;
             default-window-height.fixed = 920;
           }
-          # Template for keeping secrets out of screencasts (noctalia screen-share,
-          # OBS): add a rule matching your password manager's app-id and set
-          # `block-out-from = "screencast";` — left empty until one is installed.
+          # The Bitwarden desktop app's screencast block-out lives in ../bitwarden.nix.
         ];
 
         # Puts noctalia's blurred wallpaper behind the overview and the gaps between
