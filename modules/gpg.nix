@@ -4,8 +4,6 @@
     gui.imports = [ config.homeManager.modules.gpg ];
 
     gpg = { pkgs, ... }: {
-      imports = [ config.homeManager.modules.git ];
-
       programs.gpg = {
         enable = true;
         publicKeys = [
@@ -33,13 +31,6 @@
         enable = true;
         enableSshSupport = false;
         pinentry.package = if pkgs.stdenv.isDarwin then pkgs.pinentry_mac else pkgs.pinentry-gnome3;
-      };
-
-      programs.git.signing = {
-        signByDefault = true;
-        # Git passes the full user identity to GPG when this is unset. The key's
-        # UID uses a different display name, so select it by fingerprint instead.
-        key = "3E71BB9D2E95AD28D351E67711C1D08CC148FEBC";
       };
     };
   };

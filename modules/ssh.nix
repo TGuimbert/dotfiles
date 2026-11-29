@@ -1,8 +1,29 @@
 { ... }:
 {
   homeManager.modules.gui =
-    { pkgs, ... }:
+    { config, pkgs, ... }:
+    let
+      # The resident key (`ssh:homelab`). The handle file, not a `key::` literal:
+      # ssh-keygen signs through the agent when the key is loaded there and talks
+      # to the yubikey directly when it is not, where a literal needs the agent.
+      # Being resident, `ssh-keygen -K` restores the handle on a new machine.
+      signingKey = "${config.home.homeDirectory}/.ssh/id_ed25519_sk_rk_homelab";
+      signingPublicKey = "sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAIA8ELMPZWIVpqfdLifNdzuMMEDdZFzqRKuExaFISizYrAAAAC3NzaDpob21lbGFi";
+    in
     {
+      programs.git = {
+        signing = {
+          format = "ssh";
+          key = signingKey;
+          signByDefault = true;
+        };
+        # Without it `git log --show-signature` reports every SSH signature as
+        # unverifiable, the good ones included.
+        settings.gpg.ssh.allowedSignersFile = toString (
+          pkgs.writeText "allowed_signers" "${config.programs.git.settings.user.email} namespaces=\"git\" ${signingPublicKey}\n"
+        );
+      };
+
       programs.ssh = {
         enable = true;
         enableDefaultConfig = false;
