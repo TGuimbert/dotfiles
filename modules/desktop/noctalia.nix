@@ -33,8 +33,7 @@
       ...
     }:
     let
-      # `.default` is noctalia's placeholder for whichever mode is active. Shared by
-      # the starship + Claude Code templates below.
+      # `.default` is noctalia's placeholder for whichever mode is active.
       activeColor = name: "{{colors.${name}.default.hex}}";
 
       # Vendored Gruvbox Material palette (dark + light + terminal colors) — the
@@ -71,8 +70,6 @@
           printf '\033]4;13;{{colors.terminal_bright_magenta.default.hex}}\007'
           printf '\033]4;14;{{colors.terminal_bright_cyan.default.hex}}\007'
           printf '\033]4;15;{{colors.terminal_bright_white.default.hex}}\007'
-          printf '\033]4;173;{{colors.secondary.default.hex}}\007'
-          printf '\033]4;237;{{colors.surface_variant.default.hex}}\007'
         } > $out
       '';
 
@@ -117,13 +114,6 @@
             "selection-foreground=${color "terminal_selection_fg"}"
             "selection-background=${color "terminal_selection_bg"}"
             "cursor=${color "terminal_cursor_text"} ${color "terminal_cursor"}"
-            # ../starship.nix needs an orange and a surface tone that ANSI 0-15 has no
-            # room for, and a prompt rendered on srv-01 can only name palette slots.
-            # Also in terminalSequences above, for terminals already running. Both
-            # indices default to a near-identical xterm color, so a terminal without
-            # this file still draws the prompt right.
-            "173=${color "secondary"}"
-            "237=${color "surface_variant"}"
           ]
         );
 
@@ -245,33 +235,6 @@
           }
         }
       '';
-
-      # starship: same template mechanism as foot/helix/zellij. The base prompt
-      # (format + modules) comes from modules/starship.nix via
-      # config.programs.starship.settings; only the palette block is swapped for
-      # {{colors.*.default.hex}} placeholders. `.default` resolves to the active
-      # light/dark mode, so the prompt follows mode switches. Names mirror the old
-      # static palette: orange→secondary, base01→surface_variant,
-      # bright-*→terminal_bright_*. noctalia renders this to the mutable cache file
-      # STARSHIP_CONFIG points at (the HM-managed ~/.config/starship.toml stays a
-      # read-only symlink noctalia can't write). No reload hook is needed: starship
-      # re-reads its config on every prompt, so the next prompt is already
-      # recolored after a palette/mode change.
-      starshipTemplate = (pkgs.formats.toml { }).generate "starship-noctalia.toml.tmpl" (
-        config.programs.starship.settings
-        // {
-          palette = "noctalia";
-          palettes.noctalia = {
-            orange = activeColor "secondary";
-            base01 = activeColor "surface_variant";
-            "bright-black" = activeColor "terminal_bright_black";
-            "bright-blue" = activeColor "terminal_bright_blue";
-            "bright-cyan" = activeColor "terminal_bright_cyan";
-            "bright-yellow" = activeColor "terminal_bright_yellow";
-            "bright-white" = activeColor "terminal_bright_white";
-          };
-        }
-      );
 
       # Claude Code custom theme: a JSON `{ name, base, overrides }`. `base =
       # {{ mode }}` inherits the active light/dark built-in for the slots we don't
@@ -573,7 +536,7 @@
       imports = [ inputs.noctalia.homeModules.default ];
 
       # noctalia is the theme authority for every app it templates (foot, helix,
-      # zellij, niri, starship, bat, GTK, Firefox, Obsidian, k9s, Claude Code) —
+      # zellij, niri, bat, GTK, Firefox, Obsidian, k9s, Claude Code) —
       # each one renders live and follows the day/night mode. ./appearance.nix
       # owns what has no live story: fonts, cursor, wallpaper, GTK base theme.
 
@@ -614,12 +577,6 @@
           theme_dark = "noctalia-dark";
           theme_light = "noctalia-light";
         };
-
-        # starship: STARSHIP_CONFIG points at the noctalia-rendered cache file (see
-        # starshipTemplate above) so the prompt follows the live light/dark mode.
-        # The HM-managed ~/.config/starship.toml symlink is left unused (read-only,
-        # so noctalia can't write it in place).
-        nushell.environmentVariables.STARSHIP_CONFIG = "${config.home.homeDirectory}/.cache/starship.toml";
 
         # bat: via HM's option rather than nushell's alias, so every shell gets it —
         # and HM owns that config file, so this isn't the in-place apply.sh rewrite we
@@ -701,11 +658,6 @@
                     input_path = "${zellijThemeTemplate}";
                     output_path = "~/.config/zellij/themes/noctalia.kdl";
                     post_hook = ''${pkgs.zellij}/bin/zellij list-sessions -sn 2>/dev/null | while read -r s; do ${pkgs.zellij}/bin/zellij -s "$s" action set-{{ mode }}-theme; done'';
-                  };
-                  starship = {
-                    enabled = true;
-                    input_path = "${starshipTemplate}";
-                    output_path = "~/.cache/starship.toml";
                   };
                   # post_hook rebuilds bat's cache (bat re-reads it each run); the
                   # cache is on tmpfs so a fresh boot self-heals after noctalia starts.

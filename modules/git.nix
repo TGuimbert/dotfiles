@@ -1,8 +1,11 @@
 { config, ... }:
+let
+  gitModule = config.homeManager.modules.git;
+in
 {
   homeManager.modules = {
     base = {
-      imports = [ config.homeManager.modules.git ];
+      imports = [ gitModule ];
       programs.git.settings.user = {
         name = "TGuimbert";
         email = "33598842+TGuimbert@users.noreply.github.com";
@@ -85,14 +88,12 @@
       imports = [ config.homeManager.modules.difftastic ];
     };
 
-    difftastic = { lib, ... }: {
-      imports = [ config.homeManager.modules.git ];
-      # Keep the diff pager independent of personal signing policy.
-      programs.difftastic = {
-        enable = true;
-        options.background = lib.mkDefault "dark";
-        git.enable = true;
-      };
+    difftastic = { config, lib, pkgs, ... }: {
+      imports = [ gitModule ];
+      programs.difftastic.enable = true;
+      # Page structural diffs through less instead of reformatting them with Delta.
+      programs.git.settings.alias.dft =
+        "-c 'pager.diff=${lib.getExe pkgs.less} -R' -c diff.external=${lib.getExe config.programs.difftastic.package} diff";
     };
   };
 

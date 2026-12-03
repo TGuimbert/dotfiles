@@ -1,156 +1,102 @@
-{ config, ... }: {
+{ config, ... }:
+{
   homeManager.modules.base.imports = [ config.homeManager.modules.starship ];
 
-  homeManager.modules.starship = { lib, ... }: {
-    programs.starship = {
-      enable = true;
-      enableTransience = true;
-      settings = {
-        # `orange`/`base01` come from the palette ./desktop/noctalia.nix renders;
-        # without it starship drops the styles naming them. Slots rather than
-        # hexes, so an ssh'd prompt follows the terminal's own colors and its mode
-        # flips — noctalia publishes these two into 173/237.
-        palette = lib.mkDefault "terminal";
-        palettes.terminal = {
-          orange = "173";
-          base01 = "237";
-        };
+  homeManager.modules.starship =
+    { lib, pkgs, ... }:
+    let
+      normalPrompt = "❯";
+      failedPrompt = "[✗](red)";
+    in
+    {
+      programs.starship = {
+        enable = true;
+        enableTransience = true;
+        settings = {
+          # Leave room for cold Git status scans in large repositories.
+          command_timeout = lib.mkDefault 1200;
+          format = lib.mkDefault "$hostname$directory\${custom.gitState}$nix_shell$line_break$status";
 
-        # Based on the gruvbox-rainbow preset
-        format = "[](orange)$os$username$hostname$shell[](bg:bright-yellow fg:orange)$directory[](fg:bright-yellow bg:bright-cyan)$git_branch$git_status[](fg:bright-cyan bg:bright-blue)$c$rust$golang$nodejs$php$java$kotlin$haskell$python[](fg:bright-blue bg:bright-black)$docker_context$conda[](fg:bright-black bg:base01)$time[ ](fg:base01)$line_break$character";
-        os = {
-          disabled = false;
-          style = "bg:orange fg:bright-white";
-          symbols = {
-            Windows = "󰍲";
-            Ubuntu = "󰕈";
-            SUSE = "";
-            Raspbian = "󰐿";
-            Mint = "󰣭";
-            Macos = "󰀵";
-            Manjaro = "";
-            Linux = "󰌽";
-            Gentoo = "󰣨";
-            Fedora = "󰣛";
-            Alpine = "";
-            Amazon = "";
-            Android = "";
-            Arch = "󰣇";
-            Artix = "󰣇";
-            CentOS = "";
-            Debian = "󰣚";
-            Redhat = "󱄛";
-            RedHatEnterprise = "󱄛";
-            NixOS = "";
+          hostname = {
+            ssh_only = true;
+            format = "$hostname · ";
           };
-        };
-        username = {
-          show_always = true;
-          style_user = "bg:orange fg:bright-white";
-          style_root = "bg:orange fg:bright-white";
-          format = "[ $user ]($style)";
-        };
-        hostname = {
-          ssh_only = true;
-          style = "bg:orange fg:bright-white";
-          format = "[@$hostname ]($style)";
-        };
-        shell = {
-          disabled = false;
-          style = "bg:orange fg:bright-white";
-          format = "[$indicator]($style)";
-          bash_indicator = " ";
-          nu_indicator = "";
-          zsh_indicator = "󰬡";
-        };
-        directory = {
-          style = "fg:bright-white bg:bright-yellow";
-          format = "[ $path ]($style)";
-          truncation_length = 3;
-          truncation_symbol = "…/";
-          substitutions = {
-            Documents = "󰈙 ";
-            Downloads = " ";
-            Music = "󰝚 ";
-            Pictures = " ";
-            Workspace = "󰲋 ";
+
+          directory = {
+            style = "none";
+            format = "$path";
+            truncate_to_repo = true;
+            truncation_length = 0;
           };
-        };
-        git_branch = {
-          symbol = "";
-          style = "bg:bright-cyan";
-          format = "[[ $symbol $branch ](fg:bright-white bg:bright-cyan)]($style)";
-        };
-        git_status = {
-          style = "bg:bright-cyan";
-          format = "[[($all_status$ahead_behind )](fg:bright-white bg:bright-cyan)]($style)";
-        };
-        nodejs = {
-          symbol = "";
-          style = "bg:bright-blue";
-          format = "[[ $symbol( $version) ](fg:bright-white bg:bright-blue)]($style)";
-        };
-        c = {
-          symbol = " ";
-          style = "bg:bright-blue";
-          format = "[[ $symbol( $version) ](fg:bright-white bg:bright-blue)]($style)";
-        };
-        rust = {
-          symbol = "";
-          style = "bg:bright-blue";
-          format = "[[ $symbol( $version) ](fg:bright-white bg:bright-blue)]($style)";
-        };
-        golang = {
-          symbol = "";
-          style = "bg:bright-blue";
-          format = "[[ $symbol( $version) ](fg:bright-white bg:bright-blue)]($style)";
-        };
-        php = {
-          symbol = "";
-          style = "bg:bright-blue";
-          format = "[[ $symbol( $version) ](fg:bright-white bg:bright-blue)]($style)";
-        };
-        java = {
-          symbol = " ";
-          style = "bg:bright-blue";
-          format = "[[ $symbol( $version) ](fg:bright-white bg:bright-blue)]($style)";
-        };
-        kotlin = {
-          symbol = "";
-          style = "bg:bright-blue";
-          format = "[[ $symbol( $version) ](fg:bright-white bg:bright-blue)]($style)";
-        };
-        haskell = {
-          symbol = "";
-          style = "bg:bright-blue";
-          format = "[[ $symbol( $version) ](fg:bright-white bg:bright-blue)]($style)";
-        };
-        python = {
-          symbol = "";
-          style = "bg:bright-blue";
-          format = "[[ $symbol( $version) ](fg:bright-white bg:bright-blue)]($style)";
-        };
-        docker_context = {
-          symbol = "";
-          style = "bg:bright-black";
-          format = "[[ $symbol( $context) ](fg:#83a598 bg:bright-black)]($style)";
-        };
-        conda = {
-          style = "bg:bright-black";
-          format = "[[ $symbol( $environment) ](fg:#83a598 bg:bright-black)]($style)";
-        };
-        time = {
-          disabled = false;
-          time_format = "%R";
-          style = "bg:base01";
-          format = "[[  $time ](fg:bright-white bg:base01)]($style)";
-        };
-        line_break.disabled = false;
-        character = {
-          disabled = false;
-          error_symbol = "[✗](bold red) ";
+
+          # A single local status scan gives the branch, one dirty marker, and
+          # ahead/behind counts against the last fetched upstream.
+          custom.gitState = {
+            require_repo = true;
+            when = true;
+            shell = [ pkgs.runtimeShell ];
+            style = "blue";
+            format = "( · [$output]($style))";
+            command = ''
+              status=$(GIT_NO_LAZY_FETCH=1 ${lib.getExe pkgs.git} --no-optional-locks status \
+                --porcelain=v2 --branch --ahead-behind --untracked-files=normal) || exit 1
+              dirty=
+              branch=
+              oid=
+              upstream=
+              ahead=0
+              behind=0
+              while IFS= read -r line; do
+                case "$line" in
+                  '# branch.head '*) branch=''${line#\# branch.head } ;;
+                  '# branch.oid '*) oid=''${line#\# branch.oid } ;;
+                  '# branch.upstream '*) upstream=yes ;;
+                  '# branch.ab '*)
+                    counts=''${line#\# branch.ab +}
+                    ahead=''${counts%% *}
+                    behind=''${counts##*-}
+                    ;;
+                  '# '*) ;;
+                  ?*) dirty='*' ;;
+                esac
+              done <<EOF
+              $status
+              EOF
+
+              case "$branch" in
+                "") exit 0 ;;
+                '(detached)') printf '%.7s%s' "$oid" "$dirty"; exit 0 ;;
+              esac
+              printf '%s%s' "$branch" "$dirty"
+              if [ -z "$upstream" ]; then
+                printf ' no upstream'
+              else
+                [ "$ahead" = 0 ] || printf ' ↑%s' "$ahead"
+                [ "$behind" = 0 ] || printf ' ↓%s' "$behind"
+              fi
+            '';
+          };
+
+          nix_shell = {
+            format = " · $symbol";
+            symbol = "󱄅";
+            # nix-direnv exports IN_NIX_SHELL. Nix store entries in PATH do
+            # not imply an active dev shell on a Nix-managed host.
+            heuristic = false;
+          };
+
+          status = {
+            disabled = false;
+            format = "$symbol ";
+            success_symbol = normalPrompt;
+            sigint_symbol = normalPrompt;
+            symbol = failedPrompt;
+            not_executable_symbol = failedPrompt;
+            not_found_symbol = failedPrompt;
+            signal_symbol = failedPrompt;
+            map_symbol = true;
+          };
         };
       };
     };
-  };
 }
