@@ -19,19 +19,33 @@ in
       programs.helix = {
         enable = true;
 
-        # Off-desktop the colors have to come from the terminal: helix has no
-        # light/dark switch, and it paints only the rows it draws, so a fixed theme
-        # stands out as bars down the gutter and along the statusline whenever
-        # noctalia is in the other mode. term16_dark leaves the background and the
-        # gutter bare already; the rest of its chrome sits on ANSI 0/8 — greys in
-        # gruvbox-material, not the near-blacks it assumes.
+        # Keep the terminal's default foreground and background for ordinary
+        # text and UI surfaces. ANSI white and black are not foreground and
+        # background aliases: they can have poor contrast after a mode switch.
         themes.term16-flat = {
           inherits = "term16_dark";
-          "ui.statusline".fg = "white";
-          "ui.statusline.inactive".fg = "gray";
+          "ui.text" = "default";
+          "ui.cursor" = mode "default";
+          "ui.cursor.primary" = mode "default";
+          "ui.cursor.secondary".modifiers = [ "reversed" ];
+          "ui.cursorline.primary".bg = "default";
+          "ui.help" = { fg = "default"; bg = "default"; };
+          "ui.linenr".fg = "default";
+          "ui.linenr.selected" = { fg = "default"; modifiers = [ "bold" ]; };
+          "ui.menu" = { fg = "default"; bg = "default"; };
+          "ui.popup".bg = "default";
+          "ui.selection".modifiers = [ "reversed" ];
+          "ui.statusline".fg = "default";
+          "ui.statusline.inactive".fg = "default";
           "ui.statusline.normal" = mode "green";
           "ui.statusline.insert" = mode "cyan";
           "ui.statusline.select" = mode "yellow";
+          "ui.virtual".bg = "default";
+          "ui.virtual.inlay-hint" = { fg = "default"; modifiers = [ "italic" ]; };
+          comment = { fg = "default"; modifiers = [ "italic" ]; };
+          variable = "default";
+          hint = "default";
+          debug = "default";
           # Nothing in 16 colors is close enough to the background to draw these as
           # the hairlines noctalia's theme does.
           "ui.gutter.selected" = { };
