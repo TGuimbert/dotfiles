@@ -409,21 +409,23 @@ move, rename, delete, import — and CIFS could not carry the ownership to do it
     `shelfmark.nix`'s reasoning: under the module's `PrivateUsers` the `media` group grants
     nothing, and every write into the NFS library fails. `StateDirectoryMode = "0750"` stops the
     module's `StateDirectory=` resetting the preserved dir to 0755.
-  - **`database.createLocally = false`.** The module's local database identifies
-    `grimmory@localhost` through `ensureUsers`, i.e. `unix_socket`, which authenticates the *OS*
-    user on the socket — useless to a JDBC client on TCP. A sops-templated `CREATE USER … /
-    ALTER USER … / GRANT` for `grimmory@127.0.0.1` runs on every boot instead (`grimmory-db`) —
-    idempotent, and what makes a restore deterministic where `initialScript` (once, at database
-    creation) would not be. The same fact bites in `backup.nix`: MariaDB's superuser is the
-    **`mysql` OS user**, so the dump goes through `runuser`, not root.
+  - **The module owns the database** (`createLocally`, its default): it enables MariaDB, and
+    `ensureUsers` creates `grimmory@localhost` on every MariaDB start — `unix_socket` at first,
+    but the module's root pre-start sets the sops password on it before every Grimmory start, and
+    TCP from 127.0.0.1 resolves to `localhost`, so the JDBC client matches it. That is also what
+    makes a restore deterministic: nothing depends on a one-off `initialScript`. Until December
+    2026 this file did the same by hand for `grimmory@127.0.0.1`, because the container connected
+    from its own network namespace. What the module leaves to MariaDB's defaults stays here:
+    loopback-only `bind-address` and `utf8mb4`. MariaDB's superuser is the **`mysql` OS user**,
+    so `backup.nix`'s dump goes through `runuser`, not root.
   - **`DATABASE_URL` is stated, not assembled.** Grimmory builds one from the module's
     `DATABASE_HOST/PORT/NAME` and appends `connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true`;
     the container ran with a bare URL, i.e. local-time sessions. Changing that reinterprets every
     stored `DATETIME`, so it is deliberately not a side effect of the migration.
-  - **`DISK_TYPE = "LOCAL"`.** `NETWORK` is upstream's guard for libraries on a mount that cannot
-    rename, and it disables the UI's move, rename and delete — the operations this whole change
-    exists to enable. It is safe here only because the library and the bookdrop are in one NFS
-    filesystem.
+  - **`DISK_TYPE` stays at its default, `LOCAL`; never set it to `NETWORK`.** That is upstream's
+    guard for libraries on a mount that cannot rename, and it disables the UI's move, rename and
+    delete — the operations this whole change exists to enable. `LOCAL` is safe here only because
+    the library and the bookdrop are in one NFS filesystem.
   - **Not config-as-code, and this is the real break from every sibling.** Grimmory's OIDC client,
     its libraries and their organization mode live in MariaDB and are entered in its UI. Only a
     handful of env vars are declarative. The mitigation is that the database is in the backup.
