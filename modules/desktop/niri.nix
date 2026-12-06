@@ -11,11 +11,22 @@
 
       programs.niri = {
         enable = true;
-        # niri-unstable is required for the built-in xwayland-satellite
-        # integration below (X11 apps / Steam games — both hosts import `games`).
-        # Both niri-stable and niri-unstable are served by niri.cachix.org.
-        package = inputs.niri.packages.${pkgs.stdenv.hostPlatform.system}.niri-unstable;
+        # From our nixpkgs, not niri-flake's packages, and the two must not
+        # diverge: niri dlopens Mesa from /run/opengl-driver, which the system
+        # builds, so it has to link the same glibc. niri-flake's niri-unstable
+        # is built on its own nixpkgs pin, which 26.11 left a glibc behind (2.42
+        # vs 2.44) — the session came up with no GPU and no monitors
+        # (`MESA-LOADER: … GLIBC_2.43 not found` in the user journal) — and it
+        # cannot follow ours either, since its recipe asserts libdisplay-info
+        # 0.2, which 26.11 dropped. Stable niri has had the built-in
+        # xwayland-satellite integration below since 25.08.
+        package = pkgs.niri;
       };
+
+      # niri-flake adds niri.cachix.org to the substituters on its own. Nothing
+      # here comes from it any more (package comment above), so it would only be
+      # an extra cache queried on every build.
+      niri-flake.cache.enable = false;
 
       # The niri module only adds portal-gnome (screencast); niri's own
       # niri-portals.conf routes Access/Notification to the gtk backend, so it has
@@ -215,9 +226,8 @@
 
         xwayland-satellite = {
           enable = true;
-          path =
-            lib.getExe
-              inputs.niri.packages.${pkgs.stdenv.hostPlatform.system}.xwayland-satellite-unstable;
+          # Same nixpkgs as niri, for the same reason (package comment above).
+          path = lib.getExe pkgs.xwayland-satellite;
         };
 
         # noctalia replaces the bar/launcher/notifications — start it with niri.
