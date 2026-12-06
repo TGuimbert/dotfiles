@@ -2,8 +2,7 @@
 {
   # Bookmarks and read-later: article extraction, highlights, labels,
   # collections, EPUB export and an OPDS catalogue. The ./miniflux.nix shape —
-  # an ordinary nixpkgs module, one unit, one sqlite file — rather than the
-  # ./grimmory.nix one.
+  # an ordinary nixpkgs module, one unit, one sqlite file.
   # ../../CLAUDE.md, "Read-later on srv-01".
   nixos.modules.readeck =
     {

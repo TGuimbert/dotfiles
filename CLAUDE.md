@@ -376,7 +376,7 @@ Three things are easy to get wrong here:
   restore or a wiped ini would hand the *arr a key that no longer works.
 - **`UMask = "0002"` on Sonarr, Radarr, SABnzbd, Bazarr, Shelfmark and Grimmory is load-bearing**,
   and forced over the *arr modules' 0022 and Shelfmark's 0077 (SABnzbd's and Bazarr's modules set
-  none, so those are plain assignments; Grimmory's is podman's `--umask`).
+  none, so those are plain assignments, as is Grimmory's).
   The NAS dataset carries a POSIX default ACL granting the `media` group write, but a default
   ACL's effective permission is capped by the mask the creation mode implies: a directory created
   under 0022 lands group `r-x`, and the next writer — the *arr moving a finished download out of
@@ -393,34 +393,37 @@ Two aspects replacing Calibre-web, which is gone. The library moved into the med
 "Media on srv-01") because the point of the replacement is that **Grimmory owns the files** —
 move, rename, delete, import — and CIFS could not carry the ownership to do it.
 
-- **`grimmory`** (`modules/server/grimmory.nix`) — the library. It is **the only container on
-  this host**, and the only aspect that is not built from source: Spring Boot on Java plus an
-  Angular frontend, published as an image and requiring MariaDB, with no plausible nixpkgs path.
-  What that costs is stated rather than hidden — the image tag is **pinned and never `latest`**
-  (`autoUpgrade` rebuilds nightly, so a floating tag would make what runs here depend on when
-  podman last pulled), and Renovate bumps it through a `customManagers` regex in
-  `.github/renovate.json`, with automerge **off**: CI builds the closure but never starts the
-  container, so nothing there can tell a working image from a broken one.
-  - **Podman lives in this file**, not in `modules/podman.nix`. That aspect is workstation
-    tooling — a minikube config via home-manager, `podman-compose`, and preservation of
-    tguimbert's *rootless* image store. This runs rootful, so importing it would preserve a
-    directory nothing writes and leave `/var/lib/containers` unpreserved — which on a tmpfs root
-    means re-pulling the image into RAM every boot.
-  - **`--network=host`**, so MariaDB stays on the loopback and Traefik reaches `:6060` there
-    without a bridge, a published port or a second address for the database to listen on. The
-    cost is that Grimmory binds 6060 on every interface; the firewall is what keeps it off the
-    LAN, exactly as for Bazarr.
+- **`grimmory`** (`modules/server/grimmory.nix`) — the library. Spring Boot on Java plus an
+  Angular frontend, requiring MariaDB. It ran as **this host's only container** until 26.11
+  brought `services.grimmory`; it is now an ordinary nixpkgs module, so the weekly lockfile PR
+  covers it and there is no image tag to pin or Renovate rule to keep. The module is written for
+  a library under its own state dir and a database it creates itself, so this file is mostly the
+  overrides that undo both — each fails misleadingly if dropped:
+  - **The library's root lives in MariaDB, not in Nix.** `library_path.path` is what was entered
+    in the UI; `booksDir`/`bookdropDir` only feed `ReadWritePaths`. Under the container it was
+    `/books`, rewritten by hand to `/mnt/media/books/library` at the cutover — so **a dump from
+    before December 2026 needs that `UPDATE` after a restore** (README.md has it), or Grimmory
+    scans a directory that does not exist. Every book is a `file_sub_path` relative to that one
+    row, which is why one row was the whole migration.
+  - **`PrivateUsers` is forced off**, `UMask = "0002"` set and the primary group is `media` —
+    `shelfmark.nix`'s reasoning: under the module's `PrivateUsers` the `media` group grants
+    nothing, and every write into the NFS library fails. `StateDirectoryMode = "0750"` stops the
+    module's `StateDirectory=` resetting the preserved dir to 0755.
+  - **`database.createLocally = false`.** The module's local database identifies
+    `grimmory@localhost` through `ensureUsers`, i.e. `unix_socket`, which authenticates the *OS*
+    user on the socket — useless to a JDBC client on TCP. A sops-templated `CREATE USER … /
+    ALTER USER … / GRANT` for `grimmory@127.0.0.1` runs on every boot instead (`grimmory-db`) —
+    idempotent, and what makes a restore deterministic where `initialScript` (once, at database
+    creation) would not be. The same fact bites in `backup.nix`: MariaDB's superuser is the
+    **`mysql` OS user**, so the dump goes through `runuser`, not root.
+  - **`DATABASE_URL` is stated, not assembled.** Grimmory builds one from the module's
+    `DATABASE_HOST/PORT/NAME` and appends `connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true`;
+    the container ran with a bare URL, i.e. local-time sessions. Changing that reinterprets every
+    stored `DATETIME`, so it is deliberately not a side effect of the migration.
   - **`DISK_TYPE = "LOCAL"`.** `NETWORK` is upstream's guard for libraries on a mount that cannot
     rename, and it disables the UI's move, rename and delete — the operations this whole change
     exists to enable. It is safe here only because the library and the bookdrop are in one NFS
     filesystem.
-  - **MariaDB is a NixOS service**, not a second container, so `/var/lib/mysql` is preserved and
-    `backup.nix` can dump it. **`ensureUsers` is unusable**: it identifies users with
-    `unix_socket`, which authenticates the *OS* user on the socket, and the container connects
-    over TCP. A sops-templated `CREATE USER … / ALTER USER … / GRANT` runs on every boot instead
-    — idempotent, and what makes a restore deterministic where `initialScript` (once, at database
-    creation) would not be. The same fact bites in `backup.nix`: MariaDB's superuser is the
-    **`mysql` OS user**, so the dump goes through `runuser`, not root.
   - **Not config-as-code, and this is the real break from every sibling.** Grimmory's OIDC client,
     its libraries and their organization mode live in MariaDB and are entered in its UI. Only a
     handful of env vars are declarative. The mitigation is that the database is in the backup.
@@ -455,8 +458,7 @@ Paperwork — bills, contracts, warranties — in `paperless` and `printScan`, w
 the multifunction printer already attached to this host into an intake pipeline.
 
 - **`paperless`** (`modules/server/paperless.nix`) — the archive. An **ordinary nixpkgs module**
-  (`services.paperless`), which is the whole contrast with `grimmory`: no image tag to pin, no
-  Renovate `customManagers` entry, and the weekly lockfile PR covers it.
+  (`services.paperless`), so the weekly lockfile PR covers it.
   - **PostgreSQL, not the default sqlite** (`database.createLocally = true`). Four units — granian
     plus three celery processes — write concurrently, which is where sqlite starts returning
     `database is locked`. It is the second engine on this host after Grimmory's MariaDB; that costs
@@ -552,8 +554,7 @@ where `recyclarr`'s is not.
 ### Recipes on srv-01
 
 `mealie` (`modules/server/mealie.nix`) — recipes and meal planning. Another **ordinary nixpkgs
-module** (`services.mealie`), so the `paperless` shape rather than the `grimmory` one: no image tag
-to pin, no Renovate `customManagers` entry, the weekly lockfile PR covers it. Four things are
+module** (`services.mealie`), so the `paperless` shape: the weekly lockfile PR covers it. Four things are
 easy to get wrong:
 
 - **SQLite, not the PostgreSQL the module can bring up.** `database.createLocally = true` would
@@ -958,7 +959,7 @@ Each host is a thin import list in `modules/machines/<hostname>.nix` — it sets
 **Current hosts**:
 - `leshen`: Desktop system with niri + noctalia, games, podman (`displaysLeshen` for its dual monitors)
 - `griffin`: Lenovo ThinkPad T490 laptop with niri + noctalia, games, podman (`laptop` for lid handling)
-- `srv-01`: Headless bare-metal server with Traefik, LLDAP, Authelia (forward-auth + OIDC provider), Homepage, Jellyfin + the *arr + SABnzbd + Grimmory + Shelfmark over one NFS library from the NAS, Paperless-ngx fed by the multifunction printer's scanner, Mealie, Radicale, CouchDB, Miniflux, Readeck, and a Home Assistant OS libvirt guest bridged onto the LAN via `br0`; LUKS unlocked from the TPM (PCR 7). Backups are a TrueNAS pull, not a push — see "Backing up srv-01"; monitoring is split with the NAS — see "Monitoring srv-01"; it is a NUT secondary of the UPS on the NAS — see "Power on srv-01"; the media stack is in "Media on srv-01", the ebook one in "Books on srv-01" (which is also the only container on this host), Paperless plus the scanner in "Documents on srv-01", Mealie in "Recipes on srv-01", Radicale in "Calendars and contacts on srv-01", CouchDB in "Obsidian sync on srv-01", Miniflux plus the shared PostgreSQL cluster in "News on srv-01", Readeck in "Read-later on srv-01", and the proxied 3D printer UI in "3D printing on srv-01"
+- `srv-01`: Headless bare-metal server with Traefik, LLDAP, Authelia (forward-auth + OIDC provider), Homepage, Jellyfin + the *arr + SABnzbd + Grimmory + Shelfmark over one NFS library from the NAS, Paperless-ngx fed by the multifunction printer's scanner, Mealie, Radicale, CouchDB, Miniflux, Readeck, and a Home Assistant OS libvirt guest bridged onto the LAN via `br0`; LUKS unlocked from the TPM (PCR 7). Backups are a TrueNAS pull, not a push — see "Backing up srv-01"; monitoring is split with the NAS — see "Monitoring srv-01"; it is a NUT secondary of the UPS on the NAS — see "Power on srv-01"; the media stack is in "Media on srv-01", the ebook one in "Books on srv-01", Paperless plus the scanner in "Documents on srv-01", Mealie in "Recipes on srv-01", Radicale in "Calendars and contacts on srv-01", CouchDB in "Obsidian sync on srv-01", Miniflux plus the shared PostgreSQL cluster in "News on srv-01", Readeck in "Read-later on srv-01", and the proxied 3D printer UI in "3D printing on srv-01"
 
 ### Module Organization
 

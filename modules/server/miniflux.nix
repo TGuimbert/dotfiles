@@ -2,7 +2,7 @@
 {
   # The news reader: RSS and Atom, which is what Reddit, YouTube and most news
   # sites publish natively, so nothing here manufactures feeds. An ordinary
-  # nixpkgs module, the ./paperless.nix shape rather than the ./grimmory.nix one.
+  # nixpkgs module, the ./paperless.nix shape.
   # ../../CLAUDE.md, "News on srv-01".
   nixos.modules.miniflux =
     {

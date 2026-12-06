@@ -2,8 +2,7 @@
 {
   # CouchDB, serving one thing: the remote database the Obsidian Self-hosted
   # LiveSync plugin replicates a vault through. Like ./paperless.nix and
-  # ./mealie.nix and unlike ./grimmory.nix, an ordinary nixpkgs module — no image
-  # tag to pin, no Renovate entry, the weekly lockfile PR covers it.
+  # ./mealie.nix, an ordinary nixpkgs module — the weekly lockfile PR covers it.
   nixos.modules.couchdb =
     {
       config,

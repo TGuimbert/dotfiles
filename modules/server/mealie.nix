@@ -1,8 +1,7 @@
 { ... }:
 {
-  # Recipes and meal planning. Like ./paperless.nix and unlike ./grimmory.nix, an
-  # ordinary nixpkgs module: no image tag to pin, no Renovate entry, the weekly
-  # lockfile PR covers it.
+  # Recipes and meal planning. Like ./paperless.nix, an ordinary nixpkgs
+  # module: the weekly lockfile PR covers it.
   nixos.modules.mealie =
     {
       config,

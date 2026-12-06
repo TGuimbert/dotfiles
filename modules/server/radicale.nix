@@ -3,8 +3,7 @@
   # Calendars and contacts, authenticating against LLDAP rather than sitting
   # behind the authelia middleware: CalDAV and CardDAV clients send HTTP Basic
   # and cannot complete a browser SSO round trip — ./jellyfin.nix's argument on
-  # different clients. An ordinary nixpkgs module, so the ./mealie.nix shape
-  # rather than the ./grimmory.nix one.
+  # different clients. An ordinary nixpkgs module, so the ./mealie.nix shape.
   nixos.modules.radicale =
     {
       config,

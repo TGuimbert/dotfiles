@@ -405,7 +405,7 @@ metadata, users and OIDC client are in MariaDB, and `/var/lib/grimmory` holds on
 reader state:
 
 ```bash
-systemctl stop podman-grimmory shelfmark
+systemctl stop grimmory shelfmark
 
 runuser -u mysql -- mariadb < <pulled>/mysql/grimmory.sql
 
@@ -415,12 +415,21 @@ chown -R grimmory:media /var/lib/grimmory && chmod 0750 /var/lib/grimmory
 rsync -a <pulled>/shelfmark/ /var/lib/shelfmark/
 chown -R shelfmark:shelfmark /var/lib/shelfmark && chmod 0700 /var/lib/shelfmark
 
-systemctl start podman-grimmory shelfmark
+systemctl start grimmory shelfmark
 ```
 
 The dump carries its own `CREATE DATABASE`, so it can be replayed into an empty MariaDB — which
 is what a rebuilt host has, since `services.mysql` creates the database but nothing in it. Grimmory
-migrates the schema forward on start, so a dump from an older tag restores into a newer one.
+migrates the schema forward on start, so a dump from an older version restores into a newer one.
+A dump taken before December 2026 is from the container era and still roots the library at
+`/books`; repoint it before the `systemctl start`, or Grimmory scans a directory that does not
+exist:
+
+```bash
+runuser -u mysql -- mariadb grimmory -e \
+  "UPDATE library_path SET path = '/mnt/media/books/library' WHERE path = '/books'"
+```
+
 `runuser` is needed for the same reason it is in the backup job: MariaDB's superuser is the `mysql`
 OS user, authenticated by which account opened the socket.
 
