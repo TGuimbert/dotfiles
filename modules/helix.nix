@@ -29,10 +29,19 @@ in
           "ui.cursor.primary" = mode "default";
           "ui.cursor.secondary".modifiers = [ "reversed" ];
           "ui.cursorline.primary".bg = "default";
-          "ui.help" = { fg = "default"; bg = "default"; };
+          "ui.help" = {
+            fg = "default";
+            bg = "default";
+          };
           "ui.linenr".fg = "default";
-          "ui.linenr.selected" = { fg = "default"; modifiers = [ "bold" ]; };
-          "ui.menu" = { fg = "default"; bg = "default"; };
+          "ui.linenr.selected" = {
+            fg = "default";
+            modifiers = [ "bold" ];
+          };
+          "ui.menu" = {
+            fg = "default";
+            bg = "default";
+          };
           "ui.popup".bg = "default";
           "ui.selection".modifiers = [ "reversed" ];
           "ui.statusline".fg = "default";
@@ -41,8 +50,14 @@ in
           "ui.statusline.insert" = mode "cyan";
           "ui.statusline.select" = mode "yellow";
           "ui.virtual".bg = "default";
-          "ui.virtual.inlay-hint" = { fg = "default"; modifiers = [ "italic" ]; };
-          comment = { fg = "default"; modifiers = [ "italic" ]; };
+          "ui.virtual.inlay-hint" = {
+            fg = "default";
+            modifiers = [ "italic" ];
+          };
+          comment = {
+            fg = "default";
+            modifiers = [ "italic" ];
+          };
           variable = "default";
           hint = "default";
           debug = "default";
@@ -94,7 +109,7 @@ in
       };
     };
 
-    # Desktop-only: srv-01 would build ltex-ls (a JRE-backed closure) to run
+    # Desktop-only: srv-01 would build ltex-ls-plus (a JRE-backed closure) to run
     # nothing, and a `languages` block naming absent servers only produces
     # "language server not found" on every open.
     helixLanguages =
@@ -104,7 +119,7 @@ in
         programs.helix = {
           extraPackages = with pkgs; [
             marksman
-            ltex-ls
+            ltex-ls-plus
             yaml-language-server
             prettier
             dprint
@@ -126,7 +141,7 @@ in
                 name = "markdown";
                 language-servers = [
                   "marksman"
-                  "ltex-ls"
+                  "ltex-ls-plus"
                 ];
                 formatter = {
                   command = "dprint";

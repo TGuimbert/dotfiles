@@ -27,7 +27,7 @@ in
       home.packages = with pkgs; [
         freecad
         orca-slicer
-        (sweethome3d.application.overrideAttrs (old: {
+        (sweethome3d.overrideAttrs (old: {
           # NOT --add-flags: the wrapper underneath ends in `-jar …`, so appended flags
           # reach SweetHome3D's main() as filenames, never the JVM. JDK_JAVA_OPTIONS is
           # prepended by the JDK 9+ launcher.

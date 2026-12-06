@@ -39,16 +39,19 @@
       ];
 
       services = {
-        bazarr.enable = true;
+        bazarr = {
+          enable = true;
+          # Held to the loopback like the *arr's `server.bindaddress`. Since
+          # 26.11 the module renders `settings` into `DYNACONF_*` variables,
+          # which outrank Bazarr's own config file, so a UI edit to the listen
+          # address no longer survives a restart either.
+          settings.general.ip = "127.0.0.1";
+        };
 
-        # Browser-only admin UI, so the same treatment as the *arr — except that
-        # this one cannot be held to the loopback from here: Bazarr reads its
-        # listen address from `general.ip` in its own config and the module
-        # passes only `--port`, so it answers on every interface until that is
-        # set in the UI. The firewall is what keeps it off the LAN meanwhile.
+        # Browser-only admin UI, so the same treatment as the *arr.
         traefik.dynamicConfigOptions.http = mkAutheliaRouter {
           name = "bazarr";
-          port = config.services.bazarr.listenPort;
+          port = config.services.bazarr.settings.general.port;
         };
       };
 

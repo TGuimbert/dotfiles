@@ -3,9 +3,7 @@
   # Bookmarks and read-later: article extraction, highlights, labels,
   # collections, EPUB export and an OPDS catalogue. The ./miniflux.nix shape —
   # an ordinary nixpkgs module, one unit, one sqlite file — rather than the
-  # ./grimmory.nix one, with a single exception: ../nixpkgs.nix takes the
-  # *package* from unstable, because 26.05 carries 0.22.3 and the OIDC support
-  # this file is written against arrived in 0.23.
+  # ./grimmory.nix one.
   # ../../CLAUDE.md, "Read-later on srv-01".
   nixos.modules.readeck =
     {
@@ -59,9 +57,11 @@
         #
         # The secret key is not optional. Readeck derives its session, token and
         # TOTP keys from it and, left empty, generates one and writes it back
-        # into the config file — which here is a store path. Supplying it is what
-        # stops readeck writing at all, and so what makes the unstable package on
-        # 26.05's module safe. `…_PROVIDERS_0_…` merges into the provider at
+        # into the config file. The module copies that file into the state
+        # directory on every start, so the write succeeds and is then thrown
+        # away: a new key each restart, silently invalidating every API token
+        # and session after each nightly upgrade. Supplying it is what stops
+        # readeck writing at all. `…_PROVIDERS_0_…` merges into the provider at
         # index 0 below rather than appending a second one.
         templates.readeckEnvironment.content = ''
           READECK_SECRET_KEY=${config.sops.placeholder.readeckSecretKey}

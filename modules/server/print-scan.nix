@@ -171,7 +171,7 @@
         };
         # ippeveprinter (below) registers its _ipp._tcp record through the avahi
         # client API, which this permits; the daemon is in `modules/services.nix`.
-        avahi.publish.userServices = true;
+        avahi.settings.publish.disable-user-service-publishing = false;
 
         # Deliberately files nothing: the output directory is an inbox, and
         # ./paperless.nix contributes a "Send to Paperless" action rather than

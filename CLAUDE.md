@@ -321,8 +321,9 @@ Seven aspects, split along the lines that actually differ:
 - **`bazarr`** (`modules/server/bazarr.nix`) — subtitles. It writes `.srt` *beside* each video
   rather than into a store of its own, so it needs the `media` group and `UMask = "0002"` exactly
   as the *arr do, and Jellyfin then finds the subtitles with no configuration. Its listen address
-  is `general.ip` in its own config file, not a CLI flag, so unlike everything else here it cannot
-  be bound to the loopback from Nix — the firewall is what keeps it off the LAN.
+  is `general.ip`, held to the loopback through the module's `settings` (26.11 renders them as
+  `DYNACONF_*` variables, which outrank Bazarr's own config file, so a UI edit to it does not
+  survive a restart).
 - **`recyclarr`** (`modules/server/recyclarr.nix`) — quality profiles as code, synced nightly from
   the TRaSH guides. Uses the **plain English** profiles rather than the `french-*` ones upstream
   also ships: they select from the widest pool of releases, which matters when a backbone can be
@@ -788,25 +789,14 @@ browser extension, the OPDS readers and the API all carry **Readeck's own Bearer
 the forward-auth middleware would reject outright, since `authelia.nix` gives it a
 `HeaderAuthorization` strategy that reads the very same header.
 
-**It is the only aspect here whose package comes from `unstable`.** 26.05 carries **0.22.3**,
-whose sole delegated auth is `auth.forwarded` — proxy headers, which upstream **removed** in 0.23
-and replaced with `auth.oidc`. Writing against the stable version would mean building on a
-mechanism that no longer exists. Only the *package* is overlaid (`modules/nixpkgs.nix`); the
-NixOS module stays 26.05's, and the one hunk the two module versions differ in is neutralised by
-the secret key below. **The override announces its own expiry**: it is wrapped in a `warnIf` that
-fires once stable carries ≥ 0.23, so the weekly lockfile PR's CI run is what tells you to drop it
-— a warning and not an assertion, because failing eval would block the very PR carrying the fix.
-
 Five things fail misleadingly:
 
-- **`READECK_SECRET_KEY` is not optional, and omitting it fails differently on each module
-  version.** Readeck derives its session, token and TOTP keys from `main.secret_key`, and when
-  that is empty it *generates* one and **writes it back into the config file**. Under the 26.05
-  module that file is a store path, so the write fails and the service never starts. Under the
-  unstable module — which copies the config into the state directory first — it would instead mint
-  a **new key on every start**, silently invalidating every API token and session on each nightly
-  restart, with nothing in the journal to say so. Supplying it from sops is what stops readeck
-  writing at all, and is what makes the mixed module/package pairing above safe.
+- **`READECK_SECRET_KEY` is not optional.** Readeck derives its session, token and TOTP keys from
+  `main.secret_key`, and when that is empty it *generates* one and **writes it back into the config
+  file**. The module copies that file into the state directory on every start, so the write
+  succeeds and is then thrown away: a **new key on every start**, silently invalidating every API
+  token and session on each nightly restart, with nothing in the journal to say so. Supplying it
+  from sops is what stops readeck writing at all.
 - **The client secret gets in through an index, not a key.** `settings` renders into the store, so
   it cannot hold the secret; readeck merges `READECK_AUTH_OIDC_PROVIDERS_<n>_<PROP>` into the
   provider declared at **index `<n>`** of the config file's list rather than appending a new one,
@@ -1025,7 +1015,7 @@ Defined in `modules/nixpkgs.nix` (`config.flake.overlays.default`): pulls specif
 ### Key Dependencies
 
 Major flake inputs:
-- `nixpkgs`: NixOS 26.05 stable
+- `nixpkgs`: NixOS 26.11 stable
 - `unstable`: nixos-unstable for bleeding-edge packages
 - `home-manager`: User environment management
 - `disko`: Declarative disk partitioning
@@ -1098,7 +1088,7 @@ Two tempting fixes that do **not** work, so nobody re-derives them:
 
 The default editor is Helix (`hx`), configured in `modules/helix.nix`. The editor and its `settings`
 are on `homeManager.modules.base` (so srv-01 has them); the language tooling is on
-`homeManager.modules.gui`, since a headless host would otherwise build `ltex-ls` to run nothing:
+`homeManager.modules.gui`, since a headless host would otherwise build `ltex-ls-plus` to run nothing:
 - Auto-formatting for Nix (nixfmt), Markdown (dprint), Go (goimports), YAML (prettier), Python (ruff)
 - LSP support for various languages
 - YAML schemas for GitHub Actions, Ansible, Kubernetes
@@ -1113,9 +1103,12 @@ Shared by every host, srv-01 included — SSH in and you get the same environmen
 - **Terminal**: Foot (launches zellij on start) — desktop only
 - **Prompt**: Starship with custom gruvbox-rainbow theme
 
-Note: home-manager's nushell module does **not** read `home.sessionVariables`, so anything nu must see
-goes in `programs.nushell.environmentVariables` (`modules/nushell.nix`). This matters more now that nu
-is the login shell: over SSH there is no graphical session to have exported them.
+Note: nushell sees `home.sessionVariables` only because `modules/nushell.nix` sets
+`programs.nushell.loadSessionVariables = true` — Home Manager defaults it on only from
+`home.stateVersion = "26.11"`, which no host here is on. Without it nu reads neither those nor the
+system environment, and anything it must see has to be restated in
+`programs.nushell.environmentVariables`. That matters because nu is the login shell: over SSH there
+is no graphical session to have exported them.
 
 ## Important Notes
 

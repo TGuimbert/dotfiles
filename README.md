@@ -69,11 +69,11 @@ application. Use a Nerd Font for the prompt glyphs; terminal application setting
 and font installation belong to the consuming machine.
 
 Modules use the consumer's `pkgs`. They are checked with Home Manager and nixpkgs
-26.05. The optional `dotfiles.overlays.terminal` selects this repo's unstable
+26.11. The optional `dotfiles.overlays.terminal` selects this repo's unstable
 Helix, Nushell/plugins and Carapace together; apply it to the nixpkgs instance
 used by Home Manager. Avoid changing just Nushell while retaining plugins from a
 different revision. On Intel Macs the terminal overlay is a no-op because
-nixpkgs unstable has dropped `x86_64-darwin`; use the supported 26.05 package set.
+nixpkgs unstable has dropped `x86_64-darwin`; use the supported 26.11 package set.
 The full `overlays.default` includes personal Linux desktop
 packages and is not needed here.
 

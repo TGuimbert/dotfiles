@@ -20,7 +20,10 @@
       nuString = lib.hm.nushell.toNushell { };
       privateFile = nuString "${configDir}/private.nu";
       openCommand =
-        if pkgs.stdenv.isDarwin then "/usr/bin/open" else lib.getExe' pkgs.xdg-utils "xdg-open";
+        if pkgs.stdenv.hostPlatform.isDarwin then
+          "/usr/bin/open"
+        else
+          lib.getExe' pkgs.xdg-utils "xdg-open";
     in
     {
       programs.nushell = {
@@ -28,12 +31,15 @@
         # Override the shell and formats plugin together when changing nixpkgs.
         plugins = [ pkgs.nushellPlugins.formats ];
 
+        # Loads `home.sessionVariables` (and, as a NixOS module, the system
+        # environment) at startup — before 26.11 nushell read neither, so every
+        # variable had to be restated below. EDITOR/VISUAL now arrive from
+        # ./helix.nix this way. The default flips only at stateVersion 26.11,
+        # which no host here is on, so it is stated.
+        loadSessionVariables = true;
+
         environmentVariables = lib.mkMerge [
           { CARAPACE_BRIDGES = "zsh,fish,bash,inshellisense"; }
-          (lib.mkIf config.programs.helix.enable {
-            EDITOR = lib.mkDefault "hx";
-            VISUAL = lib.mkDefault "hx";
-          })
           (lib.mkIf config.programs.zellij.enable {
             ZELLIJ_AUTO_ATTACH = lib.mkDefault "true";
             ZELLIJ_AUTO_EXIT = lib.mkDefault "true";
@@ -49,7 +55,7 @@
 
         # Retain the existing Linux private config. Darwin consumers configure
         # extraEnv/extraConfig directly in their own private configuration repo.
-        extraEnv = lib.mkIf (!pkgs.stdenv.isDarwin) ''
+        extraEnv = lib.mkIf (!pkgs.stdenv.hostPlatform.isDarwin) ''
           mkdir ${nuString configDir}
           if (not (${privateFile} | path exists)) {
             touch ${privateFile}
@@ -59,7 +65,7 @@
         extraConfig = lib.mkMerge [
           ''
             use std
-            ${lib.optionalString (!pkgs.stdenv.isDarwin) "source ${privateFile}"}
+            ${lib.optionalString (!pkgs.stdenv.hostPlatform.isDarwin) "source ${privateFile}"}
 
             # Resolve the opener on the host running Nushell.
             def open-rust-doc [] {

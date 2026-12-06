@@ -57,7 +57,7 @@
     {
       imports = [ inputs.noctalia-greeter.nixosModules.default ];
 
-      programs.noctalia-greeter = {
+      services.displayManager.noctalia-greeter = {
         # Pulls in greetd, which creates the `greeter` user, takes tty1 from getty,
         # orders itself after plymouth and unlocks the keyring at login.
         enable = true;

@@ -7,9 +7,6 @@
       useTmpfs = false;
       cleanOnBoot = true;
     };
-
-    # Required by the `inInitrd` entries in ./preservation.nix.
-    initrd.systemd.enable = true;
   };
 
   nixos.modules.desktop = {
@@ -19,7 +16,6 @@
       plymouth.enable = true;
       # Enable "Silent Boot"
       consoleLogLevel = 0;
-      initrd.verbose = false;
       kernelParams = [
         "quiet"
         "splash"

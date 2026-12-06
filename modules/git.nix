@@ -88,13 +88,20 @@ in
       imports = [ config.homeManager.modules.difftastic ];
     };
 
-    difftastic = { config, lib, pkgs, ... }: {
-      imports = [ gitModule ];
-      programs.difftastic.enable = true;
-      # Page structural diffs through less instead of reformatting them with Delta.
-      programs.git.settings.alias.dft =
-        "-c 'pager.diff=${lib.getExe pkgs.less} -R' -c diff.external=${lib.getExe config.programs.difftastic.package} diff";
-    };
+    difftastic =
+      {
+        config,
+        lib,
+        pkgs,
+        ...
+      }:
+      {
+        imports = [ gitModule ];
+        programs.difftastic.enable = true;
+        # Page structural diffs through less instead of reformatting them with Delta.
+        programs.git.settings.alias.dft =
+          "-c 'pager.diff=${lib.getExe pkgs.less} -R' -c diff.external=${lib.getExe config.programs.difftastic.package} diff";
+      };
   };
 
 }

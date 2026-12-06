@@ -24,7 +24,6 @@
           # keep in sync with this.
           pkiBundle = "/var/lib/sbctl";
         };
-        bootspec.enable = true;
       };
 
       environment.systemPackages = [ pkgs.sbctl ];

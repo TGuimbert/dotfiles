@@ -27,7 +27,8 @@ in
             {
               home = {
                 username = "module-check";
-                homeDirectory = if pkgs.stdenv.isDarwin then "/Users/module-check" else "/home/module-check";
+                homeDirectory =
+                  if pkgs.stdenv.hostPlatform.isDarwin then "/Users/module-check" else "/home/module-check";
                 stateVersion = "26.05";
               };
             }
@@ -97,7 +98,7 @@ in
         assert overrides.programs.gh.settings.editor == "vi";
         assert overrides.programs.git.settings.user.name == "Module Check";
         assert
-          if pkgs.stdenv.isDarwin then
+          if pkgs.stdenv.hostPlatform.isDarwin then
             !(lib.hasInfix "private.nu" nushellOverrides.programs.nushell.extraConfig)
             && !(lib.hasInfix "private.nu" nushellOverrides.programs.nushell.extraEnv)
           else
