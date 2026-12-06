@@ -85,10 +85,26 @@
       '';
     };
 
-  nixos.modules.desktop.preservation.preserveAt."/persistent".users.tguimbert.directories = [
+  nixos.modules.desktop =
+    { pkgs, ... }:
     {
-      directory = ".ssh";
-      mode = "0700";
-    }
-  ];
+      # Off by default without X11, and "off" does not mean unset: NixOS then
+      # exports SSH_ASKPASS as the *empty string* to every session. The agent
+      # above pins its own, but anything started from a terminal inherited the
+      # empty one, so a commit signed outside a tty (an editor, Claude Code)
+      # could not show the yubikey touch prompt and failed with
+      # `ssh_askpass: exec(): No such file or directory`. Same helper as the
+      # agent's, so every prompt looks alike.
+      programs.ssh = {
+        enableAskPassword = true;
+        askPassword = "${pkgs.seahorse}/libexec/seahorse/ssh-askpass";
+      };
+
+      preservation.preserveAt."/persistent".users.tguimbert.directories = [
+        {
+          directory = ".ssh";
+          mode = "0700";
+        }
+      ];
+    };
 }
