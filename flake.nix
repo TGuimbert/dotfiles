@@ -65,25 +65,11 @@
       inputs.nixpkgs.follows = "unstable";
     };
 
-    # niri compositor — declarative, build-validated config via home-manager.
-    # Do NOT override its nixpkgs: like noctalia, overriding changes the niri /
-    # xwayland-satellite derivation hashes and defeats niri.cachix.org (they'd
-    # then compile from Rust source). Its own nixpkgs only builds those packages.
+    # niri compositor — only for its modules (declarative, build-validated config
+    # via home-manager). The niri and xwayland-satellite *binaries* come from our
+    # nixpkgs instead (modules/desktop/niri.nix), so its own nixpkgs builds
+    # nothing we run and is left un-followed.
     niri.url = "github:sodiboo/niri-flake";
-
-    # noctalia shell (v5, native Wayland). Pin the `cachix` branch and DO NOT
-    # override its nixpkgs: overriding changes the derivation hash and defeats
-    # its cachix cache (noctalia.cachix.org). Its own nixpkgs only builds the
-    # noctalia package.
-    noctalia.url = "github:noctalia-dev/noctalia/cachix";
-
-    # noctalia-greeter (greetd greeter matching the shell). Separate project from
-    # `noctalia` above, with no cachix of its own — it compiles from source either
-    # way, so following our nixpkgs costs nothing and keeps one nixpkgs in the lock.
-    noctalia-greeter = {
-      url = "github:noctalia-dev/noctalia-greeter";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
 
     firefox-addons = {
       url = "gitlab:rycee/nur-expressions?dir=pkgs/firefox-addons";

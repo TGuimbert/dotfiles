@@ -5,7 +5,7 @@
 # /var/lib/noctalia-greeter through pkexec, which the tmpfs root wipes every boot
 # and whose polkit action asks for the admin password each time. The cost is one
 # fixed wallpaper instead of the shell's rotation.
-{ inputs, ... }:
+{ ... }:
 {
   nixos.modules.desktop =
     {
@@ -55,8 +55,6 @@
       ];
     in
     {
-      imports = [ inputs.noctalia-greeter.nixosModules.default ];
-
       services.displayManager.noctalia-greeter = {
         # Pulls in greetd, which creates the `greeter` user, takes tty1 from getty,
         # orders itself after plymouth and unlocks the keyring at login.

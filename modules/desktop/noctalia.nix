@@ -3,21 +3,20 @@
 # the home-manager aspect below lists what it owns. Merges into the same
 # `desktop`/`gui` aspects as ./niri.nix (both are deferredModules, so the values
 # combine).
-{ inputs, ... }:
+{ ... }:
 {
-  # noctalia ships a NixOS module *and* a home-manager one; they share an option
+  # nixpkgs ships a NixOS module and home-manager a user one (both since 26.11,
+  # replacing the noctalia flake input's pair); they share an option
   # name but nothing else. This half exists only for `recommendedServices`, which
   # enables the services the shell's widgets talk to (NetworkManager, bluetooth,
   # upower, power-profiles-daemon) — GNOME used to pull those in implicitly. All
   # mkDefault, so our own definitions still win.
   nixos.modules.desktop = {
-    imports = [ inputs.noctalia.nixosModules.default ];
-
     programs.noctalia = {
       enable = true;
-      # The home-manager module installs the shell into the user profile; leaving
-      # this null keeps a single owner instead of also adding it system-wide.
-      package = null;
+      # nixpkgs' option is not nullable (the flake's was), so the shell lands in
+      # the system profile as well as the user one. The same store path both
+      # times — home-manager uses the system pkgs — so it costs nothing.
       recommendedServices.enable = true;
       # noctalia deprecates systemd startup — niri's spawn-at-startup launches it.
       systemd.enable = false;
@@ -533,8 +532,6 @@
       '';
     in
     {
-      imports = [ inputs.noctalia.homeModules.default ];
-
       # noctalia is the theme authority for every app it templates (foot, helix,
       # zellij, niri, bat, GTK, Firefox, Obsidian, k9s, Claude Code) —
       # each one renders live and follows the day/night mode. ./appearance.nix
@@ -546,8 +543,8 @@
 
       # Install the pywalfox native-messaging manifest (noctalia is the pywalfox
       # host; the Pywalfox extension is added in modules/desktop/firefox.nix).
-      # Letting the binary emit it keeps the manifest from drifting from the pinned
-      # noctalia input; re-running on every activation self-heals it after each
+      # Letting the binary emit it keeps the manifest from drifting from the installed
+      # noctalia package; re-running on every activation self-heals it after each
       # tmpfs-root boot wipes ~/.mozilla (so no preservation entry needed), and
       # install() only writes when absent/noctalia-owned, so it's safe to repeat.
       home.activation.noctaliaFirefoxHost = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
