@@ -19,15 +19,17 @@
           (lib.lowPrio minikube)
         ];
 
-        programs.k9s.enable = true;
+        programs = {
+          k9s.enable = true;
 
-        programs.nushell.shellAliases.k = lib.mkIf config.programs.nushell.enable "kubectl";
-        programs.zsh = lib.mkIf config.programs.zsh.enable {
-          shellAliases.k = "kubectl";
-          initContent = lib.mkOrder 1100 ''
-            source <(${lib.getExe pkgs.kubectl} completion zsh)
-            compdef __start_kubectl k
-          '';
+          nushell.shellAliases.k = lib.mkIf config.programs.nushell.enable "kubectl";
+          zsh = lib.mkIf config.programs.zsh.enable {
+            shellAliases.k = "kubectl";
+            initContent = lib.mkOrder 1100 ''
+              source <(${lib.getExe pkgs.kubectl} completion zsh)
+              compdef __start_kubectl k
+            '';
+          };
         };
 
         xdg.configFile = {
