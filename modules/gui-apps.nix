@@ -66,6 +66,13 @@
         # `cfg.package.override { withSystemVencord = …; }`, and a symlinkJoin has no
         # `.override`, so withLibsecret has to be re-applied on the far side of it.
         package = lib.makeOverridable (args: withLibsecret (pkgs.vesktop.override args)) { };
+        # Vencord built into the package rather than downloaded at runtime into
+        # ~/.config/vesktop/sessionData/vencordFiles. That cache is preserved, so
+        # after the 26.11 bump (Vesktop 1.7.2) the old download crashed the
+        # renderer (`i.A is not a constructor`, a black window) until Vesktop
+        # replaced it. Pinned, the two always come from the same nixpkgs; the
+        # cost is that Vencord updates with nixpkgs, not on its own.
+        vencord.useSystem = true;
       };
 
       # Image viewer, in place of loupe.
